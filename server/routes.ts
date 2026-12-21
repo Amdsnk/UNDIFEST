@@ -620,7 +620,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               ) {
                 await storage.updateTransaction(t.id, { paymentStatus: "paid", paidAt: new Date() });
                 await storage.incrementEventTickets(t.eventId).catch(() => {});
-                log(`[TxSync] ✅ ${t.id.slice(0, 8)} → paid (triggered by page load)`);
+                console.info(`[TxSync] ✅ ${t.id.slice(0, 8)} → paid (triggered by page load)`);
                 if (t.phoneNumber) {
                   const baseUrl = process.env.APP_URL || "https://undifest.com";
                   const downloadLink = `${baseUrl}/payment/success?trx=${t.id}`;
@@ -641,10 +641,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 }
               } else if (["deny", "cancel", "failure"].includes(transactionStatus)) {
                 await storage.updateTransaction(t.id, { paymentStatus: "failed" });
-                log(`[TxSync] ❌ ${t.id.slice(0, 8)} → failed`);
+                console.info(`[TxSync] ❌ ${t.id.slice(0, 8)} → failed`);
               } else if (transactionStatus === "expire") {
                 await storage.updateTransaction(t.id, { paymentStatus: "expired" });
-                log(`[TxSync] ⏰ ${t.id.slice(0, 8)} → expired`);
+                console.info(`[TxSync] ⏰ ${t.id.slice(0, 8)} → expired`);
               }
             } catch {
               // non-fatal

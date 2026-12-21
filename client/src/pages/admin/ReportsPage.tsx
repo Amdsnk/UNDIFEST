@@ -129,7 +129,7 @@ export default function ReportsPage() {
 
     // Calculate profit/loss
     // Profit = Revenue - (Prize Amount * Number of Winners)
-    const prizeAmount = event.hadiahAmount || 0;
+    const prizeAmount = event.hadiah ?? 0;
     const totalPrizesPaid = prizeAmount * eventWinners.length;
     const profitLoss = revenue - totalPrizesPaid;
 

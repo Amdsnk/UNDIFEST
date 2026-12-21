@@ -63,7 +63,8 @@ export default function DaftarTransferPage() {
   const winnerTransactions = filteredTransactions.filter(t => winnerUserIds.has(t.userId));
   const nonWinnerTransactions = filteredTransactions.filter(t => !winnerUserIds.has(t.userId));
 
-  const getUserInfo = (userId: string) => {
+  const getUserInfo = (userId: string | null) => {
+    if (!userId) return undefined;
     return users?.find(u => u.id === userId);
   };
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import { AdminPageHeader } from "@/components/AdminPageHeader";
@@ -18,16 +18,18 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [copiedIP, setCopiedIP] = useState(false);
 
-  const { data: settingsData = [], isLoading } = useQuery<AppSetting[]>({
+  const { data: settingsData, isLoading } = useQuery<AppSetting[]>({
     queryKey: ["/api/admin/settings"],
-    onSuccess: (data) => {
-      const settingsMap: Record<string, string> = {};
-      data.forEach(setting => {
-        settingsMap[setting.key] = setting.value;
-      });
-      setSettings(settingsMap);
-    },
   });
+
+  useEffect(() => {
+    if (!settingsData) return;
+    const settingsMap: Record<string, string> = {};
+    settingsData.forEach(setting => {
+      settingsMap[setting.key] = setting.value;
+    });
+    setSettings(settingsMap);
+  }, [settingsData]);
 
   // Query untuk mendapatkan IP outbound server
   const { data: serverIPData } = useQuery<{ success: boolean; outboundIP: string; message: string }>({
@@ -194,7 +196,7 @@ export default function SettingsPage() {
       <div className="flex min-h-screen w-full">
         <AdminSidebar />
         <div className="flex-1">
-          <AdminPageHeader />
+          <AdminPageHeader title="Pengaturan Website" />
           <main className="p-6 bg-gray-50 min-h-screen">
             <div className="mb-6">
               <h1 className="text-3xl font-bold text-gray-900">Settings</h1>

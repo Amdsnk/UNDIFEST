@@ -96,7 +96,7 @@ export default function FooterPage() {
       <div className="flex min-h-screen w-full">
         <AdminSidebar />
         <div className="flex-1">
-          <AdminPageHeader />
+          <AdminPageHeader title="Footer" />
           <main className="p-6 bg-gray-50 min-h-screen">
             <div className="mb-6">
               <h1 className="text-3xl font-bold text-gray-900">Footer Settings</h1>

@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from "@tantml:react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { MobileHeader } from "@/components/MobileHeader";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Footer } from "@/components/Footer";
