@@ -63,5 +63,5 @@ export function groupParticipants<T extends ParticipantTransaction>(
     group.transactions.push(transaction);
   }
 
-  return [...groups.values()];
+  return Array.from(groups.values());
 }
