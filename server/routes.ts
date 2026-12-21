@@ -1289,10 +1289,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let userEmail = "guest@undifest.com";
 
       if ((req as any).user) {
-        userId = (req as any).user.userId;
+        const authenticatedUserId: unknown = (req as any).user.userId;
+        if (typeof authenticatedUserId !== "string" || !authenticatedUserId) {
+          return res.status(401).json({ error: "Invalid authenticated user" });
+        }
+        userId = authenticatedUserId;
         phoneNumber = (req as any).user.phoneNumber;
 
-        const user = await storage.getUser(userId);
+        const user = await storage.getUser(authenticatedUserId);
         if (user) {
           userName = user.name || "Customer";
           userEmail = user.email || `${phoneNumber}@undifest.com`;
@@ -1453,10 +1457,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let userEmail = "guest@undifest.com";
 
       if ((req as any).user) {
-        userId = (req as any).user.userId;
+        const authenticatedUserId: unknown = (req as any).user.userId;
+        if (typeof authenticatedUserId !== "string" || !authenticatedUserId) {
+          return res.status(401).json({ error: "Invalid authenticated user" });
+        }
+        userId = authenticatedUserId;
         phoneNumber = (req as any).user.phoneNumber;
 
-        const user = await storage.getUser(userId);
+        const user = await storage.getUser(authenticatedUserId);
         if (user) {
           userName = user.name || "Customer";
           userEmail = user.email || `${phoneNumber}@undifest.com`;
