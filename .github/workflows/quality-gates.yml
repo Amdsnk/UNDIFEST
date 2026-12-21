@@ -43,5 +43,6 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npx --no-install tsx --test tests/participant-identity.test.mjs
       - run: npm run check
       - run: npm run build
