@@ -184,7 +184,7 @@ export default function HowItWorksPage() {
       <div className="flex min-h-screen w-full">
         <AdminSidebar />
         <div className="flex-1">
-          <AdminPageHeader />
+          <AdminPageHeader title="Cara Kerja" />
           <main className="p-6 bg-gray-50 min-h-screen">
             <div className="mb-6 flex items-center justify-between">
               <div>

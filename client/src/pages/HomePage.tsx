@@ -140,7 +140,7 @@ export default function HomePage() {
               ) : banners && banners.length > 0 ? (
                 <img
                   src={banners[currentHeroSlide]?.imageUrl || banner01Url}
-                  alt={banners[currentHeroSlide]?.title || `Hero Banner ${currentHeroSlide + 1}`}
+                  alt={`Hero Banner ${currentHeroSlide + 1}`}
                   className="w-full h-auto object-contain max-h-[400px]"
                   loading="eager"
                   decoding="async"

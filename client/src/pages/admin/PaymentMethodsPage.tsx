@@ -17,13 +17,19 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import type { PaymentMethod } from "@shared/schema";
 
+type PaymentMethodType = "bank_transfer" | "ewallet" | "qris";
+
+function isPaymentMethodType(value: string): value is PaymentMethodType {
+  return value === "bank_transfer" || value === "ewallet" || value === "qris";
+}
+
 export default function PaymentMethodsPage() {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingMethod, setEditingMethod] = useState<PaymentMethod | null>(null);
   const [formData, setFormData] = useState({
     name: "",
-    type: "bank_transfer" as "bank_transfer" | "ewallet" | "qris",
+    type: "bank_transfer" as PaymentMethodType,
     logoUrl: "",
     instructions: "",
     isActive: true,
@@ -107,6 +113,10 @@ export default function PaymentMethodsPage() {
   };
 
   const handleEdit = (method: PaymentMethod) => {
+    if (!isPaymentMethodType(method.type)) {
+      toast({ title: "Tipe metode pembayaran tidak didukung", variant: "destructive" });
+      return;
+    }
     setEditingMethod(method);
     setFormData({
       name: method.name,
@@ -132,7 +142,7 @@ export default function PaymentMethodsPage() {
       <div className="flex min-h-screen w-full">
         <AdminSidebar />
         <div className="flex-1">
-          <AdminPageHeader />
+          <AdminPageHeader title="Metode Pembayaran" />
           <main className="p-6 bg-gray-50 min-h-screen">
             <div className="mb-6 flex items-center justify-between">
               <div>
@@ -154,7 +164,7 @@ export default function PaymentMethodsPage() {
                     </div>
                     <div>
                       <Label>Tipe</Label>
-                      <Select value={formData.type} onValueChange={(value: any) => setFormData({ ...formData, type: value })}>
+                      <Select value={formData.type} onValueChange={(value) => { if (isPaymentMethodType(value)) setFormData(prev => ({ ...prev, type: value })); }}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>

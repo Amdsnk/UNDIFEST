@@ -7,6 +7,7 @@ import { insertEventSchema, insertBannerSchema, insertTransactionSchema, insertV
 import { comparePassword, generateToken, generateUserToken, requireAdmin, requireUser, requireRole, requireWrite, verifyUserToken } from "./auth";
 import { createSnapTransaction, createPaymentLink, checkMidtransTransactionStatus, checkMidtransStatusWithFallback, isMidtransConfigured, getMidtransConfig, verifyMidtransSignature } from "./midtrans";
 import { buildPaymentSuccessMessage } from "./payment-message";
+import { eligiblePaidTransactions, groupParticipants } from "./participant-identity";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -620,7 +621,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               ) {
                 await storage.updateTransaction(t.id, { paymentStatus: "paid", paidAt: new Date() });
                 await storage.incrementEventTickets(t.eventId).catch(() => {});
-                log(`[TxSync] ✅ ${t.id.slice(0, 8)} → paid (triggered by page load)`);
+                console.info(`[TxSync] ✅ ${t.id.slice(0, 8)} → paid (triggered by page load)`);
                 if (t.phoneNumber) {
                   const baseUrl = process.env.APP_URL || "https://undifest.com";
                   const downloadLink = `${baseUrl}/payment/success?trx=${t.id}`;
@@ -641,10 +642,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 }
               } else if (["deny", "cancel", "failure"].includes(transactionStatus)) {
                 await storage.updateTransaction(t.id, { paymentStatus: "failed" });
-                log(`[TxSync] ❌ ${t.id.slice(0, 8)} → failed`);
+                console.info(`[TxSync] ❌ ${t.id.slice(0, 8)} → failed`);
               } else if (transactionStatus === "expire") {
                 await storage.updateTransaction(t.id, { paymentStatus: "expired" });
-                log(`[TxSync] ⏰ ${t.id.slice(0, 8)} → expired`);
+                console.info(`[TxSync] ⏰ ${t.id.slice(0, 8)} → expired`);
               }
             } catch {
               // non-fatal
@@ -1289,10 +1290,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let userEmail = "guest@undifest.com";
 
       if ((req as any).user) {
-        userId = (req as any).user.userId;
+        const authenticatedUserId: unknown = (req as any).user.userId;
+        if (typeof authenticatedUserId !== "string" || !authenticatedUserId) {
+          return res.status(401).json({ error: "Invalid authenticated user" });
+        }
+        userId = authenticatedUserId;
         phoneNumber = (req as any).user.phoneNumber;
 
-        const user = await storage.getUser(userId);
+        const user = await storage.getUser(authenticatedUserId);
         if (user) {
           userName = user.name || "Customer";
           userEmail = user.email || `${phoneNumber}@undifest.com`;
@@ -1453,10 +1458,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let userEmail = "guest@undifest.com";
 
       if ((req as any).user) {
-        userId = (req as any).user.userId;
+        const authenticatedUserId: unknown = (req as any).user.userId;
+        if (typeof authenticatedUserId !== "string" || !authenticatedUserId) {
+          return res.status(401).json({ error: "Invalid authenticated user" });
+        }
+        userId = authenticatedUserId;
         phoneNumber = (req as any).user.phoneNumber;
 
-        const user = await storage.getUser(userId);
+        const user = await storage.getUser(authenticatedUserId);
         if (user) {
           userName = user.name || "Customer";
           userEmail = user.email || `${phoneNumber}@undifest.com`;
@@ -3329,14 +3338,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No transactions found for this event" });
       }
 
-      // Get existing winners for this event
+      // Exclude unpaid orders and previous wins without treating all guests as one account.
       const eventWinners = allWinners.filter(w => w.eventId === eventId);
-      const winnerUserIds = new Set(eventWinners.map(w => w.userId));
-
-      // Filter out users who already won
-      let eligibleTransactions = eventTransactions.filter(
-        t => !winnerUserIds.has(t.userId)
-      );
+      let eligibleTransactions = eligiblePaidTransactions(eventTransactions, eventWinners);
 
       // Apply filters
       if (filters.keyword) {
@@ -3355,31 +3359,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Group by userId to count tickets and repetitions
-      const userStats = new Map<string, {
-        userId: string;
-        totalTickets: number;
-        repetitions: number;
-        transactions: typeof eligibleTransactions;
-      }>();
-
-      eligibleTransactions.forEach(t => {
-        if (!userStats.has(t.userId)) {
-          userStats.set(t.userId, {
-            userId: t.userId,
-            totalTickets: 0,
-            repetitions: 0,
-            transactions: [],
-          });
-        }
-        const stats = userStats.get(t.userId)!;
-        stats.totalTickets += t.ticketCount;
-        stats.repetitions += 1;
-        stats.transactions.push(t);
-      });
-
-      // Convert to array and apply priority sorting
-      let candidates = Array.from(userStats.values());
+      // Registered accounts are grouped; each paid guest order has its own identity.
+      let candidates = groupParticipants(eligibleTransactions);
 
       // Sort by priority: totalTickets (desc), repetitions (desc)
       if (filters.prioritizeTickets) {

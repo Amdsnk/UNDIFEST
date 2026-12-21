@@ -3,16 +3,17 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 import { ReactNode } from "react";
 import { getCurrentAdmin, getRoleDisplayName, getRoleBadgeColor } from "@/lib/roleUtils";
 import { Badge } from "@/components/ui/badge";
-import { Shield } from "lucide-react";
+import { Shield, type LucideIcon } from "lucide-react";
 
 interface AdminPageHeaderProps {
   title: string;
+  icon?: LucideIcon;
   description?: string;
   breadcrumbs?: { label: string; href?: string }[];
   actions?: ReactNode;
 }
 
-export function AdminPageHeader({ title, description, breadcrumbs, actions }: AdminPageHeaderProps) {
+export function AdminPageHeader({ title, icon: Icon, description, breadcrumbs, actions }: AdminPageHeaderProps) {
   const admin = getCurrentAdmin();
 
   return (
@@ -42,6 +43,7 @@ export function AdminPageHeader({ title, description, breadcrumbs, actions }: Ad
               </Breadcrumb>
             )}
             <div className="flex items-center gap-3">
+              {Icon && <Icon aria-hidden="true" className="h-6 w-6 text-gray-700" />}
               <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
               {admin && (
                 <Badge className={`${getRoleBadgeColor(admin.role)} border flex items-center gap-1.5 px-2.5 py-1`}>

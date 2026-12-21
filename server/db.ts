@@ -18,7 +18,6 @@ if (!process.env.DATABASE_URL) {
 const connectionString = process.env.DATABASE_URL;
 
 console.log("🔌 Connecting to database...");
-console.log("Connection string format:", connectionString.replace(/:[^:@]+@/, ':****@'));
 
 const url = new URL(connectionString);
 
@@ -32,8 +31,6 @@ export const pool = new Pool({
   port: parseInt(url.port || '5432'),
   database: url.pathname.slice(1).split('?')[0],
   ssl: (sslDisabled || isLocalDb) ? false : { rejectUnauthorized: false },
-  // Force IPv4
-  family: 4,
 });
 
 // Test connection
